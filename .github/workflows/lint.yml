@@ -1,0 +1,156 @@
+name: lint
+
+on:
+  push:
+    branches: master
+  pull_request:
+
+permissions: read-all
+
+jobs:
+  doc8:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+    - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Lint with doc8
+      run: |
+        pip install doc8
+        make doc8
+
+  flake8:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+    - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Lint with flake8
+      run: |
+        pip install flake8
+        make flake8
+
+  # this still contains failures
+  pylint:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+    - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Lint with pylint
+      run: |
+        pip install -r requirements/devel.txt
+
+        export LANG=en-us
+        make pylint
+
+  pylint_site_packages:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+    - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Lint with pylint
+      run: |
+        pip install -r requirements/mariadb.txt
+        pip install -r requirements/postgres.txt
+        pip install -r requirements/devel.txt
+
+        make pylint_site_packages
+
+  similar_strings:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+    - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: Lint with pylint
+      run: |
+        pip install -r requirements/devel.txt
+
+        export LANG=en-us
+        make similar_strings
+
+  isort:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+    - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    - name: isort --check
+      run: |
+        pip install -r requirements/devel.txt
+
+        export LANG=en-us
+        # skip kiwi_lint/__init__.py b/c the import order is used to easily
+        # figure out pylint numerical IDs by looking at the last import !!!
+        isort --check --color --diff --skip kiwi_lint/__init__.py .
+
+  black:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+      - uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: psf/black@de65741b8d49d78fa2675ef79b799cd35e92e7c1 # stable
+
+  eslint:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+      - name: Run eslint
+        run: |
+          cd tcms/
+          ./npm-install && npm install --dev
+
+          ./node_modules/.bin/eslint .

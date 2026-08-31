@@ -1,0 +1,82 @@
+name: security
+
+on:
+  push:
+    branches: master
+  pull_request:
+
+permissions: read-all
+
+jobs:
+  checkov:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Check with checkov
+        run: |
+          pip install checkov
+          checkov --quiet --directory .
+
+  bandit:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Check with bandit
+        run: |
+          pip install bandit
+          make bandit
+
+  # this is expected to fail b/c bandit detects lots of issues
+  # from 3rd party libraries!
+  bandit_site_packages:
+    timeout-minutes: 20
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: [3.9]
+
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@57ded4d7d5e986d7296eab16560982c6dd7c923b # v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Check with bandit
+        run: |
+          pip install bandit
+
+          pip install -r requirements/mariadb.txt
+          pip install -r requirements/postgres.txt
+
+          make bandit_site_packages
+
+  # this is expected to fail but we need to know what issues are there
+  npm_audit:
+    timeout-minutes: 20
+    name: npm audit
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@8e5e7e5ab8b370d6c329ec480221332ada57f0ab # v3
+      - name: npm audit
+        run: |
+          pushd tcms/
+          ./npm-install
+          npm audit
